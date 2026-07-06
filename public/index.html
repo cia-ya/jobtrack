@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>求职投递管理 Agent v3.0</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- ===== 顶部导航 ===== -->
+  <header class="header">
+    <div class="header-left">
+      <h1>求职投递管理</h1>
+      <span class="header-badge" id="syncBadge">检查中...</span>
+    </div>
+    <div class="header-right">
+      <span class="header-count" id="recordCount">共 0 条记录</span>
+    </div>
+  </header>
+
+  <!-- ===== Tab 导航 ===== -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="tracker">投递管理</button>
+    <button class="tab-btn" data-tab="match">简历智能匹配</button>
+  </nav>
+
+  <!-- ================================================================ -->
+  <!-- TAB 1：投递管理 -->
+  <!-- ================================================================ -->
+  <div class="tab-content active" id="tab-tracker">
+    <!-- 数据统计面板 -->
+    <section class="stats-panel" id="statsPanel">
+      <div class="stats-header">
+        <h3>数据看板</h3>
+        <button class="btn-icon" id="btnToggleStats" title="收起">−</button>
+      </div>
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">总投递数</div>
+        </div>
+        <div class="stat-card stat-warn">
+          <div class="stat-value" id="statPending">0</div>
+          <div class="stat-label">待跟进（超7天）</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-chart" id="statByProgress"></div>
+          <div class="stat-label">按进度分布</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-chart" id="statByChannel"></div>
+          <div class="stat-label">按渠道分布</div>
+        </div>
+        <div class="stat-card stat-wide">
+          <div class="stat-chart" id="statByMonth"></div>
+          <div class="stat-label">投递趋势（按月）</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 简历管理条 -->
+    <div class="resume-bar" id="resumeBar">
+      <div class="resume-bar-left">
+        <span class="resume-icon">📄</span>
+        <span class="resume-status" id="resumeStatus">未上传简历</span>
+      </div>
+      <div class="resume-bar-right">
+        <button class="btn btn-sm btn-secondary" id="btnUploadResume">上传简历</button>
+        <button class="btn btn-sm btn-primary" id="btnMatchAll" style="display:none">一键全部分析</button>
+      </div>
+    </div>
+
+    <!-- 操作栏 -->
+    <div class="toolbar">
+      <button class="btn btn-primary" id="btnAdd">+ 新增投递</button>
+      <button class="btn btn-secondary" id="btnSmartParse">🤖 智能解析 JD</button>
+      <input type="text" class="toolbar-search" id="searchCompany" placeholder="搜索公司..." autocomplete="off">
+      <input type="text" class="toolbar-search" id="searchPosition" placeholder="搜索岗位..." autocomplete="off">
+      <select id="filterProgress" class="toolbar-select">
+        <option value="">全部进度</option>
+        <option value="已投递">已投递</option>
+        <option value="简历筛选">简历筛选</option>
+        <option value="一面">一面</option>
+        <option value="二面">二面</option>
+        <option value="终面">终面</option>
+        <option value="待 offer">待 offer</option>
+        <option value="已入职">已入职</option>
+        <option value="放弃">放弃</option>
+        <option value="落选">落选</option>
+      </select>
+      <select id="filterChannel" class="toolbar-select">
+        <option value="">全部渠道</option>
+        <option value="BOSS 直聘">BOSS 直聘</option>
+        <option value="智联">智联</option>
+        <option value="内推">内推</option>
+        <option value="官网">官网</option>
+        <option value="其他">其他</option>
+      </select>
+    </div>
+
+    <!-- 表格区域 -->
+    <main class="main-content">
+      <div class="table-container">
+        <table class="job-table" id="jobTable">
+          <thead>
+            <tr>
+              <th>公司</th><th>岗位</th><th>行业</th><th>地点</th><th>薪资</th>
+              <th>渠道</th><th>投递日期</th><th>进度</th><th>匹配度</th>
+              <th>飞书</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="jobTableBody">
+            <tr class="empty-row"><td colspan="11"><div class="empty-state"><div class="empty-icon">📭</div><p>还没有投递记录</p><p class="empty-hint">点击「+ 新增投递」开始记录你的求职进度</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- TAB 2：简历智能匹配 -->
+  <!-- ================================================================ -->
+  <div class="tab-content" id="tab-match">
+    <div class="match-page">
+      <!-- 左侧：简历管理 -->
+      <div class="match-left">
+        <div class="match-card">
+          <div class="match-card-header">
+            <h3>📄 我的简历</h3>
+            <span class="resume-badge" id="matchResumeBadge">未上传</span>
+          </div>
+          <div class="match-card-body" id="matchResumeSection">
+            <!-- empty / uploading -->
+            <div id="resumeUploadArea">
+              <div class="upload-zone" id="uploadZone">
+                <div class="upload-zone-icon">📁</div>
+                <p>拖拽简历文件到此处</p>
+                <p class="upload-hint">支持 PDF / Word / TXT 格式</p>
+                <input type="file" id="resumeFileInput" accept=".pdf,.doc,.docx,.txt" style="display:none">
+                <button class="btn btn-primary btn-sm" id="btnSelectFile">选择文件</button>
+                <button class="btn btn-secondary btn-sm" id="btnPasteResume">粘贴简历文本</button>
+              </div>
+              <div id="resumeUploadProgress" style="display:none;text-align:center;padding:24px">
+                <p style="font-size:14px;color:var(--color-primary)">⏳ 正在解析简历文件...</p>
+              </div>
+            </div>
+            <!-- saved -->
+            <div id="resumeSavedArea" style="display:none">
+              <div class="resume-preview" id="matchResumePreview"></div>
+              <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-sm btn-secondary" id="btnEditResume">✏️ 编辑修正</button>
+                <button class="btn btn-sm btn-secondary" id="btnReuploadResume">📁 重新上传</button>
+                <button class="btn btn-sm btn-secondary" id="btnReparseResume">🔄 重新解析</button>
+              </div>
+            </div>
+            <!-- editing -->
+            <div id="resumeEditorArea" style="display:none"></div>
+            <!-- error -->
+            <div id="resumeErrorArea" style="display:none;text-align:center;padding:20px">
+              <p style="color:var(--color-danger);margin-bottom:10px" id="resumeErrorMsg"></p>
+              <button class="btn btn-sm btn-primary" id="btnRetryResume">重试</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 简历解析详情（可折叠） -->
+        <div class="match-card" id="resumeDetailCard" style="display:none">
+          <div class="match-card-header" onclick="toggleResumeDetail()" style="cursor:pointer">
+            <h3>🔍 解析详情</h3>
+            <span id="resumeDetailToggle">展开</span>
+          </div>
+          <div class="match-card-body" id="resumeDetailBody" style="display:none"></div>
+        </div>
+      </div>
+
+      <!-- 右侧：JD输入 + 匹配结果 -->
+      <div class="match-right">
+        <div class="match-card">
+          <div class="match-card-header"><h3>🎯 岗位描述（JD）</h3></div>
+          <div class="match-card-body">
+            <div class="jd-input-row">
+              <select id="matchJobSelect" class="toolbar-select" style="flex:1">
+                <option value="">从已有投递记录选择...</option>
+              </select>
+              <span style="color:var(--color-text-secondary);font-size:13px">或</span>
+            </div>
+            <textarea id="matchJdText" rows="6" placeholder="直接粘贴岗位 JD 原文...
+
+【公司名称】招聘 XX 岗位
+工作地点：北京
+薪资范围：20k-35k
+经验要求：3-5 年
+学历要求：本科及以上
+岗位职责：
+1. ...
+2. ...
+任职要求：
+1. 精通 Python/SQL...
+2. ..." style="width:100%;padding:12px;border:1px solid var(--color-border);border-radius:8px;font-size:13px;font-family:inherit;resize:vertical;margin-top:8px"></textarea>
+            <input type="file" id="jdFileInputForMatch" accept=".pdf,.docx,.txt" style="display:none">
+            <div id="jdParsePreviewInMatch" style="display:none;margin-top:8px;background:#f8f9ff;border-radius:8px;padding:10px 14px;font-size:12px;line-height:1.7"></div>
+            <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn btn-primary" id="btnStartMatch" disabled>🚀 开始智能匹配</button>
+              <button class="btn btn-sm btn-secondary" id="btnParseJDForMatch">🤖 解析JD</button>
+              <button class="btn btn-sm btn-secondary" id="btnUploadJDForMatch">📁 上传JD文件</button>
+              <span style="font-size:12px;color:var(--color-text-secondary)" id="matchHint">请先上传简历</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 匹配结果 -->
+        <div class="match-card" id="matchResultCard" style="display:none">
+          <div class="match-card-header">
+            <h3>📊 匹配分析报告</h3>
+            <span class="match-total-score" id="matchTotalScore">--</span>
+          </div>
+          <div class="match-card-body" id="matchResultBody"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 弹窗：新增/编辑投递 ===== -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="modalTitle">新增投递</h2>
+        <button class="btn-close" id="btnClose">&times;</button>
+      </div>
+      <form id="jobForm">
+        <input type="hidden" id="jobId">
+        <fieldset class="form-section"><legend>基础信息</legend>
+          <div class="form-row">
+            <div class="form-group"><label for="company">公司名称 <span class="required">*</span></label><input type="text" id="company" placeholder="例如：字节跳动" required></div>
+            <div class="form-group"><label for="position">岗位名称</label><input type="text" id="position" placeholder="例如：高级前端工程师"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label for="industry">公司行业</label><input type="text" id="industry" placeholder="例如：互联网/电商"></div>
+            <div class="form-group"><label for="location">工作地点</label><input type="text" id="location" placeholder="例如：北京"></div>
+          </div>
+          <div class="form-group">
+            <label for="jd">岗位 JD <button type="button" class="btn btn-sm btn-secondary" id="btnParseJDForForm" style="margin-left:8px;font-size:11px">🤖 智能解析填充</button></label>
+            <textarea id="jd" rows="4" placeholder="粘贴岗位描述..."></textarea>
+            <input type="file" id="jdFileInputForForm" accept=".pdf,.docx,.txt" style="display:none">
+            <div id="jdParsePreviewInForm" style="display:none;margin-top:8px;background:#f8f9ff;border-radius:8px;padding:10px 14px;font-size:12px;line-height:1.7"></div>
+          </div>
+        </fieldset>
+        <fieldset class="form-section"><legend>岗位要求</legend>
+          <div class="form-row form-row-4">
+            <div class="form-group"><label for="workMode">工作模式</label><select id="workMode"><option>全职</option><option>实习</option><option>远程</option><option>兼职</option></select></div>
+            <div class="form-group"><label for="expRequirement">经验要求</label><select id="expRequirement"><option>应届生</option><option>1-3 年</option><option>3-5 年</option><option>5 年以上</option></select></div>
+            <div class="form-group"><label for="eduRequirement">学历要求</label><select id="eduRequirement"><option>大专</option><option>本科</option><option>硕士</option><option>博士</option></select></div>
+            <div class="form-group"><label for="salary">薪资范围</label><input type="text" id="salary" placeholder="例：20k-35k·14薪"></div>
+          </div>
+        </fieldset>
+        <fieldset class="form-section"><legend>投递信息</legend>
+          <div class="form-row form-row-3">
+            <div class="form-group"><label for="channel">投递渠道</label><select id="channel"><option>BOSS 直聘</option><option>智联</option><option>内推</option><option>官网</option><option>其他</option></select></div>
+            <div class="form-group"><label for="applyDate">投递日期</label><input type="date" id="applyDate"></div>
+            <div class="form-group"><label for="progress">求职进度</label><select id="progress"><option>已投递</option><option>简历筛选</option><option>一面</option><option>二面</option><option>终面</option><option>待 offer</option><option>已入职</option><option>放弃</option><option>落选</option></select></div>
+          </div>
+        </fieldset>
+        <fieldset class="form-section"><legend>个人匹配</legend>
+          <div class="form-group"><label for="matchLevel">自身匹配度</label><select id="matchLevel"><option>高度匹配</option><option>基本匹配</option><option>部分匹配</option><option>匹配度低</option></select></div>
+          <div class="form-row">
+            <div class="form-group"><label for="matchHighlights">匹配亮点</label><textarea id="matchHighlights" rows="3" placeholder="你的优势、匹配的技能与经验..."></textarea></div>
+            <div class="form-group"><label for="shortcomings">短板不足</label><textarea id="shortcomings" rows="3" placeholder="需要提升的方向、可能的短板..."></textarea></div>
+          </div>
+        </fieldset>
+        <fieldset class="form-section"><legend>复盘备注</legend>
+          <div class="form-row">
+            <div class="form-group"><label for="interviewReview">面试复盘</label><textarea id="interviewReview" rows="4" placeholder="面试问题记录、回答复盘、改进方向..."></textarea></div>
+            <div class="form-group"><label for="remark">备注</label><textarea id="remark" rows="4" placeholder="其他备注信息..."></textarea></div>
+          </div>
+        </fieldset>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="btnCancel">取消</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== 弹窗：详情查看 ===== -->
+  <div class="modal-overlay" id="detailOverlay">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="detailTitle">投递详情</h2>
+        <button class="btn-close" onclick="closeDetail()">&times;</button>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== 弹窗：删除确认 ===== -->
+  <div class="modal-overlay" id="confirmOverlay">
+    <div class="modal modal-small">
+      <div class="modal-header"><h2>确认删除</h2><button class="btn-close" onclick="closeConfirm()">&times;</button></div>
+      <p style="margin:16px 0">确定要删除这条投递记录吗？此操作不可撤销。</p>
+      <div class="form-actions"><button class="btn btn-secondary" onclick="closeConfirm()">取消</button><button class="btn btn-danger" id="btnConfirmDelete">确认删除</button></div>
+    </div>
+  </div>
+
+  <!-- ===== 弹窗：智能解析 JD ===== -->
+  <div class="modal-overlay" id="parseOverlay">
+    <div class="modal modal-lg">
+      <div class="modal-header"><h2>🤖 智能解析 JD</h2><button class="btn-close" onclick="closeParseModal()">&times;</button></div>
+      <div style="padding:20px 24px">
+        <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:12px">粘贴 JD 原文，或上传 JD 文件（PDF/DOCX/TXT），系统自动识别所有结构化字段。</p>
+        <!-- JD 文件上传 -->
+        <div class="jd-upload-row" style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+          <input type="file" id="jdFileInput" accept=".pdf,.docx,.txt" style="display:none">
+          <button class="btn btn-secondary btn-sm" id="btnSelectJDFile">📁 上传 JD 文件</button>
+          <span id="jdFileStatus" style="font-size:12px;color:var(--color-text-secondary)"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <span style="flex:1;height:1px;background:var(--color-border)"></span>
+          <span style="font-size:11px;color:var(--color-text-secondary)">或粘贴文本</span>
+          <span style="flex:1;height:1px;background:var(--color-border)"></span>
+        </div>
+        <textarea id="parseJdText" rows="8" placeholder="粘贴 JD 原文..." style="width:100%;padding:12px;border:1px solid var(--color-border);border-radius:8px;font-size:13px;font-family:inherit;resize:vertical;min-height:160px"></textarea>
+        <div id="parsePreview" style="display:none;margin-top:16px;background:#f8f9ff;border-radius:8px;padding:14px 18px">
+          <h4 style="font-size:13px;color:var(--color-primary);margin-bottom:10px">解析结果预览</h4>
+          <div id="parsePreviewContent" style="font-size:12px;line-height:1.8"></div>
+        </div>
+        <div class="form-actions" style="margin-top:14px">
+          <button class="btn btn-secondary" onclick="closeParseModal()">取消</button>
+          <button class="btn btn-primary" id="btnDoParse">开始解析</button>
+          <button class="btn btn-primary" id="btnApplyParse" style="display:none">填入表单</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 弹窗：简历文本粘贴 ===== -->
+  <div class="modal-overlay" id="resumeOverlay">
+    <div class="modal modal-lg">
+      <div class="modal-header"><h2>📄 上传简历文本</h2><button class="btn-close" onclick="closeResumeModal()">&times;</button></div>
+      <div style="padding:20px 24px">
+        <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:12px">将你的简历全文粘贴到下方，系统将自动深度解析所有结构化信息。</p>
+        <textarea id="resumeText" rows="14" placeholder="粘贴你的简历全文..." style="width:100%;padding:12px;border:1px solid var(--color-border);border-radius:8px;font-size:13px;font-family:monospace;resize:vertical;min-height:280px"></textarea>
+        <div id="resumePreview" style="display:none;margin-top:16px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:14px 18px">
+          <h4 style="font-size:13px;color:#16a34a;margin-bottom:10px">✅ 简历解析结果</h4>
+          <div id="resumePreviewContent" style="font-size:12px;line-height:1.8"></div>
+        </div>
+        <div class="form-actions" style="margin-top:14px">
+          <button class="btn btn-secondary" onclick="closeResumeModal()">取消</button>
+          <button class="btn btn-primary" id="btnDoParseResume">解析简历</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
